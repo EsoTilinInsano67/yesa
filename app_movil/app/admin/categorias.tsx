@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   ScrollView,
   View,
@@ -23,6 +23,7 @@ export default function CategoriasAdmin() {
   const [loading, setLoading] = useState(true);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [editingCategoria, setEditingCategoria] = useState<{ id: number | string; nombre: string } | null>(null);
+  const [buscar, setBuscar] = useState('');
 
   useEffect(() => {
     loadCategorias();
@@ -41,6 +42,16 @@ export default function CategoriasAdmin() {
       setLoading(false);
     }
   }
+
+  // Filtrar categorías según búsqueda
+  const categoriasFiltradas = useMemo(() => {
+    const termino = buscar.trim().toLowerCase();
+    if (termino === '') return categorias;
+    return categorias.filter((cat) => {
+      const nombre = String(cat.nombre || cat.titulo || '').toLowerCase();
+      return nombre.includes(termino);
+    });
+  }, [categorias, buscar]);
 
   async function handleCreateCategoria() {
     if (!newCategoryName.trim()) {
@@ -89,7 +100,7 @@ export default function CategoriasAdmin() {
     const action = active ? 'desactivar' : 'activar';
     Alert.alert(
       'Confirmar acción',
-      `¿Quieres ${action} la categoría “${categoria.nombre || categoria.titulo || 'Sin nombre'}”?`,
+      `¿Quieres ${action} la categoría "${categoria.nombre || categoria.titulo || 'Sin nombre'}"?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -186,12 +197,40 @@ export default function CategoriasAdmin() {
         </TouchableOpacity>
       </View>
 
+      {/* Barra de búsqueda */}
+      <View style={styles.searchContainer}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Buscar categorías..."
+          value={buscar}
+          onChangeText={setBuscar}
+          placeholderTextColor="#9ca3af"
+        />
+        {buscar !== '' && (
+          <TouchableOpacity
+            style={styles.clearButton}
+            onPress={() => setBuscar('')}
+          >
+            <Text style={styles.clearButtonText}>✕</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Información de filtrado */}
+      {buscar !== '' && (
+        <Text style={styles.filterInfo}>
+          {categoriasFiltradas.length} de {categorias.length} categorías
+        </Text>
+      )}
+
       {loading ? (
         <ActivityIndicator size="large" color="#7d2181" style={styles.loader} />
-      ) : categorias.length === 0 ? (
-        <Text style={styles.emptyText}>No hay categorías registradas.</Text>
+      ) : categoriasFiltradas.length === 0 ? (
+        <Text style={styles.emptyText}>
+          {buscar !== '' ? 'No se encontraron categorías.' : 'No hay categorías registradas.'}
+        </Text>
       ) : (
-        categorias.map(renderCategoria)
+        categoriasFiltradas.map(renderCategoria)
       )}
     </ScrollView>
   );
@@ -247,6 +286,41 @@ const styles = StyleSheet.create({
   addButtonText: {
     color: '#fff',
     fontWeight: '700',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    color: '#111827',
+    fontSize: 15,
+  },
+  clearButton: {
+    backgroundColor: '#ef4444',
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  clearButtonText: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  filterInfo: {
+    fontSize: 13,
+    color: '#6b7280',
+    marginBottom: 12,
+    marginLeft: 4,
   },
   loader: {
     marginTop: 40,
